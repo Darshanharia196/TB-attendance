@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Attendance Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 24px;
+            text-align: center;
+        }
+
+        h2 {
+            color: #333;
+            margin-bottom: 16px;
+            font-size: 18px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .button-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .button-primary:hover {
+            background: #5568d3;
+        }
+
+        .button-success {
+            background: #48bb78;
+            color: white;
+        }
+
+        .button-success:hover {
+            background: #38a169;
+        }
+
+        .button-danger {
+            background: #f56565;
+            color: white;
+        }
+
+        .button-danger:hover {
+            background: #e53e3e;
+        }
+
+        .status-box {
+            padding: 16px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .status-checked-out {
+            background: #fed7d7;
+            color: #c53030;
+        }
+
+        .status-checked-in {
+            background: #c6f6d5;
+            color: #276749;
+        }
+
+        .record {
+            padding: 12px;
+            border-left: 4px solid #667eea;
+            background: #f7fafc;
+            margin-bottom: 12px;
+            border-radius: 4px;
+        }
+
+        .record-header {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 4px;
+        }
+
+        .record-details {
+            font-size: 14px;
+            color: #666;
+        }
+
+        .record-time {
+            color: #667eea;
+            font-weight: 500;
+        }
+
+        .alert {
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+        }
+
+        .alert-warning {
+            background: #feebc8;
+            color: #744210;
+            border: 1px solid #f6ad55;
+        }
+
+        .alert-error {
+            background: #fed7d7;
+            color: #c53030;
+            border: 1px solid #fc8181;
+        }
+
+        .alert-success {
+            background: #c6f6d5;
+            color: #276749;
+            border: 1px solid #68d391;
+        }
+
+        .setup-section {
+            margin-bottom: 20px;
+        }
+
+        .info-text {
+            font-size: 13px;
+            color: #666;
+            margin-top: 4px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .button-secondary {
+            background: #e2e8f0;
+            color: #4a5568;
+            margin-top: 8px;
+        }
+
+        .button-secondary:hover {
+            background: #cbd5e0;
+        }
+
+        .no-records {
+            text-align: center;
+            color: #999;
+            padding: 24px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⏰ Attendance Tracker</h1>
+
+        <!-- Setup Section -->
+        <div id="setupSection" class="card">
+            <h2>📍 Setup Office Location</h2>
+            <div class="alert alert-warning">
+                Please set your office location first. This will be used to verify employee check-ins.
+            </div>
+            <div class="form-group">
+                <label>Allowed Radius (meters)</label>
+                <input type="number" id="setupRadius" value="100" min="10" max="1000">
+                <div class="info-text">Employees must be within this distance to check in</div>
+            </div>
+            <button class="button button-primary" onclick="setOfficeLocation()">
+                Set Current Location as Office
+            </button>
+        </div>
+
+        <!-- Attendance Section -->
+        <div id="attendanceSection" class="card hidden">
+            <h2>👤 Employee Attendance</h2>
+            
+            <div class="form-group">
+                <label>Select Employee</label>
+                <select id="employeeSelect">
+                    <option value="Employee 1">Employee 1</option>
+                    <option value="Employee 2">Employee 2</option>
+                    <option value="Employee 3">Employee 3</option>
+                </select>
+                <div class="info-text">You can customize employee names in the code</div>
+            </div>
+
+            <div id="statusBox" class="status-box status-checked-out">
+                Status: Checked Out
+            </div>
+
+            <div id="alertBox"></div>
+
+            <button id="checkInBtn" class="button button-success" onclick="checkIn()">
+                Check In
+            </button>
+            <button id="checkOutBtn" class="button button-danger hidden" onclick="checkOut()">
+                Check Out
+            </button>
+
+            <button class="button button-secondary" onclick="showSetup()">
+                Change Office Location
+            </button>
+        </div>
+
+        <!-- History Section -->
+        <div id="historySection" class="card hidden">
+            <h2>📋 Today's Attendance History</h2>
+            <div id="historyList"></div>
+        </div>
+    </div>
+
+    <script>
+        // ========================================
+        // HARDCODED OFFICE LOCATION & RADIUS
+        // Replace these coordinates with your actual office location
+        // ========================================
+        const HARDCODED_OFFICE = {
+            latitude: 19.041550045094663,    // Replace with your office latitude
+            longitude: 72.85869915003525,   // Replace with your office longitude
+            radius: 50            // Geofence radius in meters (hardcoded to 50m)
+        };
+        // ========================================
+
+        // Configuration
+        const OFFICE_KEY = 'officeLocation';
+        const ATTENDANCE_KEY = 'attendanceRecords';
+        const STATUS_KEY = 'employeeStatus';
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            // Auto-set hardcoded office location
+            localStorage.setItem(OFFICE_KEY, JSON.stringify(HARDCODED_OFFICE));
+            checkSetup();
+            updateUI();
+        });
+
+        function checkSetup() {
+            const office = getOfficeLocation();
+            if (office) {
+                document.getElementById('setupSection').classList.add('hidden');
+                document.getElementById('attendanceSection').classList.remove('hidden');
+                document.getElementById('historySection').classList.remove('hidden');
+            }
+        }
+
+        function showSetup() {
+            document.getElementById('setupSection').classList.remove('hidden');
+            document.getElementById('attendanceSection').classList.add('hidden');
+            document.getElementById('historySection').classList.add('hidden');
+        }
+
+        function setOfficeLocation() {
+            if (!navigator.geolocation) {
+                showAlert('Geolocation is not supported by your browser', 'error');
+                return;
+            }
+
+            showAlert('Getting your location...', 'success');
+
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    const office = {
+                        latitude: position.coords.latitude,
+                        longitude: position.coords.longitude,
+                        radius: parseInt(document.getElementById('setupRadius').value)
+                    };
+                    
+                    localStorage.setItem(OFFICE_KEY, JSON.stringify(office));
+                    showAlert('Office location set successfully!', 'success');
+                    
+                    setTimeout(() => {
+                        checkSetup();
+                        updateUI();
+                    }, 1000);
+                },
+                function(error) {
+                    showAlert('Error getting location: ' + error.message, 'error');
+                }
+            );
+        }
+
+        function getOfficeLocation() {
+            const office = localStorage.getItem(OFFICE_KEY);
+            return office ? JSON.parse(office) : null;
+        }
+
+        function getCurrentEmployee() {
+            return document.getElementById('employeeSelect').value;
+        }
+
+        function getEmployeeStatus(employee) {
+            const statuses = JSON.parse(localStorage.getItem(STATUS_KEY) || '{}');
+            return statuses[employee] || { checkedIn: false };
+        }
+
+        function setEmployeeStatus(employee, status) {
+            const statuses = JSON.parse(localStorage.getItem(STATUS_KEY) || '{}');
+            statuses[employee] = status;
+            localStorage.setItem(STATUS_KEY, JSON.stringify(statuses));
+        }
+
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371e3; // Earth's radius in meters
+            const φ1 = lat1 * Math.PI / 180;
+            const φ2 = lat2 * Math.PI / 180;
+            const Δφ = (lat2 - lat1) * Math.PI / 180;
+            const Δλ = (lon2 - lon1) * Math.PI / 180;
+
+            const a = Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+                    Math.cos(φ1) * Math.cos(φ2) *
+                    Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+            return R * c;
+        }
+
+        function checkIn() {
+            const employee = getCurrentEmployee();
+            const office = getOfficeLocation();
+
+            if (!navigator.geolocation) {
+                showAlert('Geolocation is not supported', 'error');
+                return;
+            }
+
+            showAlert('Verifying your location...', 'success');
+
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    const distance = calculateDistance(
+                        office.latitude,
+                        office.longitude,
+                        position.coords.latitude,
+                        position.coords.longitude
+                    );
+
+                    if (distance <= office.radius) {
+                        const record = {
+                            employee: employee,
+                            type: 'check-in',
+                            timestamp: new Date().toISOString(),
+                            location: {
+                                latitude: position.coords.latitude,
+                                longitude: position.coords.longitude
+                            },
+                            distance: Math.round(distance)
+                        };
+
+                        saveRecord(record);
+                        setEmployeeStatus(employee, { 
+                            checkedIn: true, 
+                            checkInTime: record.timestamp 
+                        });
+                        
+                        showAlert('✓ Checked in successfully!', 'success');
+                        updateUI();
+                    } else {
+                        showAlert(
+                            `You are ${Math.round(distance)}m away from office. Must be within ${office.radius}m to check in.`,
+                            'error'
+                        );
+                    }
+                },
+                function(error) {
+                    showAlert('Error getting location: ' + error.message, 'error');
+                }
+            );
+        }
+
+        function checkOut() {
+            const employee = getCurrentEmployee();
+            
+            const record = {
+                employee: employee,
+                type: 'check-out',
+                timestamp: new Date().toISOString()
+            };
+
+            saveRecord(record);
+            setEmployeeStatus(employee, { checkedIn: false });
+            
+            showAlert('✓ Checked out successfully!', 'success');
+            updateUI();
+        }
+
+        function saveRecord(record) {
+            const records = JSON.parse(localStorage.getItem(ATTENDANCE_KEY) || '[]');
+            records.push(record);
+            localStorage.setItem(ATTENDANCE_KEY, JSON.stringify(records));
+        }
+
+        function getTodayRecords() {
+            const records = JSON.parse(localStorage.getItem(ATTENDANCE_KEY) || '[]');
+            const today = new Date().toDateString();
+            
+            return records.filter(record => {
+                const recordDate = new Date(record.timestamp).toDateString();
+                return recordDate === today;
+            });
+        }
+
+        function updateUI() {
+            const employee = getCurrentEmployee();
+            const status = getEmployeeStatus(employee);
+            const statusBox = document.getElementById('statusBox');
+            const checkInBtn = document.getElementById('checkInBtn');
+            const checkOutBtn = document.getElementById('checkOutBtn');
+
+            if (status.checkedIn) {
+                statusBox.textContent = 'Status: Checked In';
+                statusBox.className = 'status-box status-checked-in';
+                checkInBtn.classList.add('hidden');
+                checkOutBtn.classList.remove('hidden');
+            } else {
+                statusBox.textContent = 'Status: Checked Out';
+                statusBox.className = 'status-box status-checked-out';
+                checkInBtn.classList.remove('hidden');
+                checkOutBtn.classList.add('hidden');
+            }
+
+            updateHistory();
+        }
+
+        function updateHistory() {
+            const historyList = document.getElementById('historyList');
+            const records = getTodayRecords();
+
+            if (records.length === 0) {
+                historyList.innerHTML = '<div class="no-records">No records for today</div>';
+                return;
+            }
+
+            historyList.innerHTML = records
+                .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+                .map(record => {
+                    const time = new Date(record.timestamp).toLocaleTimeString();
+                    const type = record.type === 'check-in' ? '🟢 Check In' : '🔴 Check Out';
+                    const distance = record.distance ? ` (${record.distance}m from office)` : '';
+                    
+                    return `
+                        <div class="record">
+                            <div class="record-header">${record.employee}</div>
+                            <div class="record-details">
+                                ${type} at <span class="record-time">${time}</span>${distance}
+                            </div>
+                        </div>
+                    `;
+                })
+                .join('');
+        }
+
+        function showAlert(message, type) {
+            const alertBox = document.getElementById('alertBox');
+            alertBox.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+            
+            if (type === 'success') {
+                setTimeout(() => {
+                    alertBox.innerHTML = '';
+                }, 3000);
+            }
+        }
+
+        // Update UI when employee selection changes
+        document.getElementById('employeeSelect').addEventListener('change', updateUI);
+    </script>
+</body>
+</html>
